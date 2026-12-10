@@ -390,9 +390,11 @@
             </button>
           </div>
         </div>
-        <p class="text-xs sm:text-sm text-text-muted leading-relaxed mb-6">
-          According to Benford's Law, in naturally occurring financial transactions, the digit <strong>1</strong> appears as the leading first digit ~<strong>30.1%</strong> of the time, while <strong>9</strong> appears only ~<strong>4.6%</strong> of the time. When perpetrators fabricate numbers or split checks below managerial approval thresholds, the distribution spikes dramatically.
-        </p>
+        <div class="text-xs sm:text-sm text-text-muted leading-relaxed mb-6 space-y-2">
+          <p><strong class="text-white">What it is.</strong> In many natural sets of financial amounts the first digit is not evenly spread: <strong>1</strong> leads ~<strong>30.1%</strong> of the time and <strong>9</strong> only ~<strong>4.6%</strong>. Fabricated numbers, or amounts kept just under an approval limit, often break this pattern.</p>
+          <p><strong class="text-white">How to read the chart.</strong> Bars are your data, the dashed lines are what Benford predicts. Red bars are digits that differ more than chance would explain (z-test, 5% level). <em>Chi-square</em> measures the overall gap (above 15.5 is notable, above 20.1 is strong); <em>MAD</em> is the average gap per digit and is more reliable on large datasets.</p>
+          <p><strong class="text-white">Limits.</strong> It is a screening tool: a deviation tells you where to look, it is not proof of fraud. It does not work on assigned numbers (invoice or phone numbers), amounts with fixed minimum or maximum limits, or fewer than a few hundred values. The three buttons use simulated data (n = 1000).</p>
+        </div>
 
         <!-- Interactive SVG Chart -->
         <div id="benford-chart-container" class="card-surface p-3 sm:p-5 rounded-xl bg-surface-hover/20 overflow-x-auto">
@@ -404,7 +406,7 @@
           <label class="block font-mono text-xs font-bold text-text-muted mb-2 uppercase">Custom Data Sandbox: Test Your Own Transaction Amounts</label>
           <div class="flex flex-col sm:flex-row gap-2.5">
             <input type="text" id="benford-custom-input" 
-                   placeholder="Enter numbers separated by commas (e.g. 1420, 1850, 7920, 8430)..."
+                   placeholder="Paste at least 30 amounts, separated by spaces, new lines or semicolons (e.g. 1420 1,850.50 7920 0.45 ...)"
                    class="flex-1 bg-surface-hover/60 border border-line rounded-xl px-4 py-2.5 text-sm text-text font-mono focus:outline-none focus:border-primary">
             <button onclick="app.analyzeCustomBenford()" class="btn-tactile btn-primary px-5 py-2.5 rounded-xl text-sm font-bold flex-shrink-0">
               Analyze Custom Data

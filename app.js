@@ -1403,17 +1403,94 @@ class FraudApp {
     this.renderCaseSimulator();
   }
 
+  // Benford's Law: P(d) = log10(1 + 1/d). Presets are SIMULATED datasets (n = 1000)
+  // and go through exactly the same statistics as user-entered data.
   setupBenford(preset) {
-    if (preset === 'natural') {
-      this.benfordActual = [31.2, 16.8, 12.1, 10.4, 7.5, 6.9, 5.5, 5.0, 4.6];
-      this.benfordVerdict = { status: 'NORMAL DISTRIBUTION', msg: 'Close alignment with logarithmic expectations. Low likelihood of human fabrication or threshold manipulation.' };
-    } else if (preset === 'fraudulent') {
-      this.benfordActual = [12.0, 8.5, 9.1, 7.4, 8.2, 11.0, 24.5, 15.3, 4.0];
-      this.benfordVerdict = { status: '🚨 CRITICAL ANOMALY: THRESHOLD EVASION', msg: 'Abnormal statistical surge on leading digits 7 and 8! Strongly indicates structured split invoices between $7,000 and $8,999 to bypass $10,000 approval limits.' };
-    } else if (preset === 'round_numbers') {
-      this.benfordActual = [11.1, 11.2, 10.9, 11.5, 11.0, 11.3, 11.0, 11.0, 11.0];
-      this.benfordVerdict = { status: '⚠️ SUSPICIOUS UNIFORM DISTRIBUTION', msg: 'Uniform flat distribution across all digits. Natural financial datasets almost never exhibit equal frequencies.' };
+    const presets = {
+      natural: {
+        counts: [312, 168, 121, 104, 75, 69, 55, 50, 46],
+        note: 'Simulated natural invoice data (n = 1000). '
+      },
+      fraudulent: {
+        counts: [120, 85, 91, 74, 82, 110, 245, 153, 40],
+        note: 'Simulated data (n = 1000) with many invoices kept just under a $10,000 approval limit. Spikes on digits 7 and 8 are consistent with amounts being split or kept below a threshold, but only a review of the underlying invoices can confirm that. '
+      },
+      round_numbers: {
+        counts: [111, 112, 109, 115, 110, 113, 110, 110, 110],
+        note: 'Simulated data (n = 1000) with a flat first-digit pattern. Real transaction data almost never looks like this, while fabricated or randomly generated numbers often do. '
+      }
+    };
+    const p = presets[preset];
+    if (!p) return;
+    this.applyBenford(p.counts, p.note);
+  }
+
+  // Turn free text into a list of leading digits (1-9). Handles thousands
+  // separators (1,234.50 / 1.234,50), decimal commas (12,50), currency symbols,
+  // minus signs and values below 1 (0.045 -> 4). Zeros are skipped.
+  parseBenfordDigits(text) {
+    const digits = [];
+    const lead = s => { const m = s.match(/[1-9]/); return m ? parseInt(m[0], 10) : null; };
+    text.split(/[\s;|]+/).forEach(raw => {
+      const tok = raw.replace(/[^0-9.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+      if (!tok) return;
+      const isSingle = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(tok)   // 1,234.50
+                    || /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(tok)   // 1.234,50
+                    || /^\d+,\d{1,2}$/.test(tok);               // 12,50
+      const parts = isSingle ? [tok] : tok.split(',');
+      parts.forEach(part => {
+        const d = lead(part);
+        if (d !== null) digits.push(d);
+      });
+    });
+    return digits;
+  }
+
+  // counts[i] = number of values whose first digit is i+1
+  applyBenford(counts, note = '') {
+    const n = counts.reduce((a, b) => a + b, 0);
+    const expP = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => Math.log10(1 + 1 / d));
+    this.benfordExpected = expP.map(p => Math.round(p * 1000) / 10);
+    this.benfordActual = counts.map(c => Math.round((c / n) * 1000) / 10);
+
+    let chi2 = 0, mad = 0;
+    const flags = [];
+    counts.forEach((c, i) => {
+      const expected = n * expP[i];
+      chi2 += ((c - expected) * (c - expected)) / expected;       // on counts, not percentages
+      const diff = Math.abs(c / n - expP[i]);
+      mad += diff;
+      const sd = Math.sqrt((expP[i] * (1 - expP[i])) / n);
+      const z = (diff - Math.min(diff, 1 / (2 * n))) / sd;        // z-test per digit, continuity-corrected
+      flags.push(z > 1.96);                                        // p < 0.05
+    });
+    mad /= 9;
+
+    // Critical values for chi-square, 8 degrees of freedom
+    const CRIT_05 = 15.51, CRIT_01 = 20.09;
+    // Nigrini's MAD bands for first digits
+    const madLabel = mad <= 0.006 ? 'close conformity'
+                   : mad <= 0.012 ? 'acceptable conformity'
+                   : mad <= 0.015 ? 'marginal conformity'
+                   : 'nonconformity';
+
+    let status, msg;
+    if (chi2 > CRIT_01 && mad > 0.012) {
+      status = '🚨 STATISTICAL ANOMALY';
+      msg = 'The first-digit pattern departs clearly from Benford. Look at the red digits: select those transactions and review them. This is a reason to investigate, not proof of fraud. ';
+    } else if (chi2 > CRIT_05 || mad > 0.012) {
+      status = '⚠️ MARGINAL DEVIATION';
+      msg = 'Some deviation from Benford, but not conclusive. With large datasets chi-square flags tiny differences, so check MAD as well. ';
+    } else {
+      status = '✅ CONFORMS TO BENFORD';
+      msg = 'No meaningful departure from the expected first-digit pattern. This does not rule out fraud: well-designed fabrication can still follow Benford. ';
     }
+    let reliability = '';
+    if (n < 100) reliability = `Very small sample (n = ${n}): the result is unreliable. Benford analysis normally needs hundreds of values.`;
+    else if (n < 300) reliability = `Small sample (n = ${n}): treat the result with caution.`;
+
+    this.benfordStats = { n, counts, chi2, mad, madLabel, flags, CRIT_05, CRIT_01 };
+    this.benfordVerdict = { status, msg: note + msg + reliability };
     this.renderBenfordChart();
   }
 
@@ -1421,71 +1498,33 @@ class FraudApp {
     const input = document.getElementById('benford-custom-input');
     if (!input || !input.value.trim()) return;
 
-    // Parse all positive numbers
-    const tokens = input.value.split(/[\s,;|]+/);
-    const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    let validTotal = 0;
-
-    tokens.forEach(tok => {
-      const num = parseFloat(tok.replace(/[^0-9.]/g, ''));
-      if (!isNaN(num) && num > 0) {
-        const str = num.toString().replace(/[^1-9]/, '');
-        if (str.length > 0) {
-          const firstDigit = parseInt(str.charAt(0));
-          if (firstDigit >= 1 && firstDigit <= 9) {
-            counts[firstDigit - 1]++;
-            validTotal++;
-          }
-        }
-      }
-    });
-
-    if (validTotal < 5) {
-      alert('Please enter at least 5 valid numbers to calculate a Benford distribution.');
+    const digits = this.parseBenfordDigits(input.value);
+    if (digits.length < 30) {
+      alert(`Found ${digits.length} usable numbers. Enter at least 30 (hundreds are recommended) separated by spaces, new lines or semicolons.`);
       return;
     }
-
-    this.benfordActual = counts.map(c => Math.round((c / validTotal) * 1000) / 10);
-
-    // Compute chi-square divergence
-    let chiSquare = 0;
-    for (let i = 0; i < 9; i++) {
-      const diff = this.benfordActual[i] - this.benfordExpected[i];
-      chiSquare += (diff * diff) / this.benfordExpected[i];
-    }
-
-    if (chiSquare > 20) {
-      this.benfordVerdict = {
-        status: '🚨 STATISTICAL ANOMALY DETECTED',
-        msg: `High chi-square divergence (${chiSquare.toFixed(1)}). Custom dataset departs significantly from expected Benford curve. Review highlighted digit spikes.`
-      };
-    } else {
-      this.benfordVerdict = {
-        status: '✅ NORMAL LOGARITHMIC CONFORMANCE',
-        msg: `Low chi-square divergence (${chiSquare.toFixed(1)}). Custom data distribution conforms to natural Benford logarithmic behavior.`
-      };
-    }
-
-    this.renderBenfordChart();
+    const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    digits.forEach(d => counts[d - 1]++);
+    this.applyBenford(counts);
   }
 
   renderBenfordChart() {
     const container = document.getElementById('benford-chart-container');
     if (!container) return;
 
-    const maxVal = 38;
+    const maxVal = Math.max(38, ...this.benfordActual) * 1.05;
     const barsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit, i) => {
       const actual = this.benfordActual[i];
       const expected = this.benfordExpected[i];
       const actualHeight = Math.min(100, (actual / maxVal) * 100);
       const expectedBottom = Math.min(100, (expected / maxVal) * 100);
-      const isAnomaly = Math.abs(actual - expected) > 5.5;
+      const isAnomaly = !!this.benfordStats?.flags[i];
 
       return `
         <div class="flex-1 flex flex-col items-center gap-2 group relative">
           <!-- Tooltip -->
           <div class="opacity-0 group-hover:opacity-100 transition absolute -top-12 bg-surface border border-line text-xs font-mono px-3 py-1.5 rounded-lg shadow-lg pointer-events-none z-20 whitespace-nowrap">
-            Digit ${digit}: Actual ${actual}% | Expected ${expected}%
+            Digit ${digit}: ${this.benfordStats?.counts[i] ?? ''} of ${this.benfordStats?.n ?? ''} values | Actual ${actual}% | Expected ${expected}%
           </div>
 
           <!-- Value Pill above Bar -->
@@ -1516,10 +1555,16 @@ class FraudApp {
           <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500"></span> Actual Dataset</span>
           <span class="flex items-center gap-2"><span class="w-5 h-0.5 border-t-2 border-primary border-dashed"></span> Expected Benford Curve</span>
         </div>
-        <div class="font-bold text-sm ${this.benfordVerdict?.status.includes('ANOMALY') ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}">
+        <div class="font-bold text-sm ${this.benfordVerdict?.status.includes('ANOMALY') ? 'text-rose-400' : this.benfordVerdict?.status.includes('MARGINAL') ? 'text-amber-400' : 'text-emerald-400'}">
           ${this.benfordVerdict?.status || 'NORMAL'}
         </div>
       </div>
+      ${this.benfordStats ? `
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs font-mono">
+        <div class="p-3 rounded-xl bg-surface border border-line"><div class="text-text-muted uppercase">Values analysed (n)</div><div class="text-white text-base font-bold">${this.benfordStats.n}</div></div>
+        <div class="p-3 rounded-xl bg-surface border border-line"><div class="text-text-muted uppercase">Chi-square (8 df)</div><div class="text-white text-base font-bold">${this.benfordStats.chi2.toFixed(1)}</div><div class="text-text-muted">limit: ${this.benfordStats.CRIT_05} (5%) / ${this.benfordStats.CRIT_01} (1%)</div></div>
+        <div class="p-3 rounded-xl bg-surface border border-line"><div class="text-text-muted uppercase">MAD</div><div class="text-white text-base font-bold">${this.benfordStats.mad.toFixed(4)}</div><div class="text-text-muted">${this.benfordStats.madLabel}</div></div>
+      </div>` : ''}
       <div class="mt-4 p-4 rounded-xl bg-surface border border-line text-sm text-text-muted leading-relaxed">
         <strong class="text-white">Forensic Interpretation:</strong> ${this.benfordVerdict?.msg || ''}
       </div>
