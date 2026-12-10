@@ -1601,7 +1601,7 @@ class FraudApp {
     const desc = document.getElementById('custody-desc')?.value || 'HP EliteBook Laptop';
     const serial = document.getElementById('custody-serial')?.value || 'SN-84920491-A';
     const seizedFrom = document.getElementById('custody-from')?.value || 'John Doe, Chief Financial Officer';
-    const investigator = document.getElementById('custody-investigator')?.value || 'Agent M. Kravchuk, CFE';
+    const investigator = document.getElementById('custody-investigator')?.value || 'Agent Name';
     const date = new Date().toLocaleString();
     const hash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
@@ -1838,7 +1838,7 @@ class FraudApp {
             <div class="flex justify-between items-start border-b border-line pb-3">
               <div>
                 <h4 class="text-base font-bold text-white">DIGITAL FORENSIC AUTOPSY REPORT</h4>
-                <div class="text-text-muted">Target: Lenovo ThinkPad X1 • Custodian: Arthur Vance</div>
+                <div class="text-text-muted">Target: Corporate laptop • Custodian: Arthur Vance</div>
               </div>
               <div class="text-emerald-400 font-bold">SHA-256 MATCHED</div>
             </div>
