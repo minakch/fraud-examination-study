@@ -23,7 +23,7 @@ It's also meant to double as a portfolio artifact: for someone targeting AML/KYC
 | **Law & Ethics** | US statutes, evidence & FRE rules, constitutional rights, and the ACFE Code of Ethics, each tagged with jurisdiction and legal sphere, in a searchable master-detail layout |
 | **EU Compliance** | EU-wide and national regulatory framework: AMLD4-6/AMLR/AMLA, the Market Abuse Regulation, the Dutch Wwft, the EU Whistleblower Directive, DORA, GDPR in investigations, and Luxembourg's AML/CSSF framework and UBO register |
 | **Prevention** | Internal controls, culture & ethics, and anti-fraud programs & tools |
-| **Forensic Lab** | Interactive tools: a Benford's Law first-digit analyzer (with a custom-data sandbox), a Fraud Triangle / red-flag risk calculator, a chain-of-custody receipt generator, and a "Ghost Vendor" case-investigation simulator |
+| **Forensic Lab** | Temporarily hidden from the navigation (Benford's Law analyzer, fraud-risk calculator, chain-of-custody generator, "Ghost Vendor" simulator). The code is still in the repository |
 | **Exam & Flashcards** | A practice exam auto-generated from the glossary and scheme data, weighted to match the real exam's 3 section proportions (120/120/70 questions), plus a 3D flashcard trainer. Tracks per-topic weak areas in `localStorage` after repeated misses |
 | **Glossary** | Searchable terms across the ACFE framework, fraud schemes, accounting/audit, legal/compliance, and EU regulatory categories |
 | **Bookmarks** | Quick-revision list of schemes and cases starred for exam review |

@@ -119,9 +119,12 @@
       <button data-view-btn="prevention" onclick="app.switchView('prevention')" class="nav-tab">
         <span>🛡️</span> <span>Prevention</span>
       </button>
+      <!-- Forensic Lab tab hidden for now (section #view-tools kept in the page)
       <button data-view-btn="tools" onclick="app.switchView('tools')" class="nav-tab">
         <span>🧪</span> <span>Forensic Lab</span>
       </button>
+      -->
+
       <button data-view-btn="quiz" onclick="app.switchView('quiz')" class="nav-tab">
         <span>🎯</span> <span>Exam & Flashcards</span>
       </button>
@@ -148,7 +151,7 @@
             Forensic Examination Study Platform & Intelligence Lab
           </h1>
           <p class="text-xs sm:text-base text-text-muted leading-relaxed">
-            Comprehensive interactive suite for certified fraud examination: master all 27 occupational fraud schemes, run quantitative Benford diagnostics, score Fraud Triangle red flags, and practice with 3D flashcards and real-world corporate crime autopsies.
+            Comprehensive interactive suite for certified fraud examination: master all 27 occupational fraud schemes, practice with 3D flashcards and real-world corporate crime autopsies.
           </p>
         </div>
 
@@ -169,11 +172,13 @@
             <div class="font-bold text-xs sm:text-sm text-white">27 Schemes</div>
             <div class="text-[11px] text-text-muted font-mono">AM • FR • IAC</div>
           </div>
+          <!-- Benford Lab card hidden together with the Forensic Lab tab
           <div onclick="app.switchView('tools')" class="card-surface card-interactive p-3 sm:p-4 rounded-xl text-center space-y-1">
             <div class="text-xl sm:text-2xl">📊</div>
             <div class="font-bold text-xs sm:text-sm text-emerald-400">Benford Lab</div>
             <div class="text-[11px] text-text-muted font-mono">Digit Analytics</div>
           </div>
+          -->
           <div onclick="app.switchView('cases')" class="card-surface card-interactive p-3 sm:p-4 rounded-xl text-center space-y-1">
             <div class="text-xl sm:text-2xl">💼</div>
             <div class="font-bold text-xs sm:text-sm text-rose-400">15 Real Cases</div>
@@ -689,7 +694,7 @@
       <div class="p-4 border-b border-line flex items-center gap-3">
         <svg class="w-5 h-5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" id="command-palette-input" 
-               placeholder="Search schemes, cases, glossary, tools (e.g. Enron, skimming, Benford)..."
+               placeholder="Search schemes, cases, glossary (e.g. Enron, skimming, Wwft)..."
                oninput="app.renderCommandResults(this.value)"
                class="w-full bg-transparent border-none text-base text-white placeholder-text-subtle focus:outline-none font-sans">
         <kbd onclick="app.toggleCommandPalette(false)" class="cursor-pointer px-2 py-1 rounded bg-surface-hover border border-line text-xs font-mono text-text-muted font-bold">ESC</kbd>

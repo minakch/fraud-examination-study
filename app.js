@@ -496,7 +496,6 @@ class FraudApp {
         else if (e.key === '4') this.switchView('law');
         else if (e.key === '5') this.switchView('investigation');
         else if (e.key === '6') this.switchView('prevention');
-        else if (e.key === '7') this.switchView('tools');
         else if (e.key === '8') this.switchView('quiz');
         else if (e.key === '9') this.switchView('glossary');
         else if (e.key === '+' || e.key === '=') this.adjustFontScale(0.1);
@@ -3300,20 +3299,6 @@ class FraudApp {
         title: '📋 CFE High-Yield Reference Cheatsheet & Print Guide',
         subtitle: 'Official 3-Section ACFE 2026 Cram Guide (Schemes, Investigations & Law, Prevention)',
         action: () => app.openCheatsheet()
-      },
-      {
-        keys: ['apex', 'sim', 'ghost', 'vendor', 'drill', 'investigation'],
-        type: 'Interactive Drill',
-        title: '🔍 Case Investigation Simulator: "The Ghost Vendor Incident"',
-        subtitle: 'Apex Logistics LLC shell company investigation workbench',
-        action: () => { app.switchView('tools'); setTimeout(() => document.getElementById('case-simulator-section')?.scrollIntoView({ behavior: 'smooth' }), 100); }
-      },
-      {
-        keys: ['benford', 'digit', 'anomaly', 'first'],
-        type: 'Forensic Lab',
-        title: '🧪 Benford\'s Law First-Digit Analyzer',
-        subtitle: 'Mathematical forensic distribution diagnostic',
-        action: () => { app.switchView('tools'); setTimeout(() => document.getElementById('benford-chart-container')?.scrollIntoView({ behavior: 'smooth' }), 100); }
       },
       {
         keys: ['sound', 'sfx', 'audio', 'mute'],
