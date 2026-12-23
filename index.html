@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fraud Examination Study Platform — ACFE CFE Forensic Suite</title>
+  
+  <!-- System & Web Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Pure, Lightweight, Zero-Dependency CSS Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚖️</text></svg>">
+</head>
+<body class="min-h-screen flex flex-col selection:bg-primary/20 selection:text-primary">
+
+  <!-- ── AMBIENT FLOATING CONSTELLATION CANVAS (Zero Bloat, GPU 60fps) ── -->
+  <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
+
+  <!-- ── STICKY GLASS HEADER ── -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-line">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0" onclick="app.switchView('schemes')">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-emerald-500 flex items-center justify-center text-white font-bold text-base sm:text-lg shadow-md shadow-blue-500/20 flex-shrink-0">
+          ⚖️
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm sm:text-lg text-white tracking-tight flex items-center gap-1.5 sm:gap-2 truncate">
+            <span>Fraud Exam</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20 hidden sm:inline-block">CFE 2026</span>
+          </div>
+          <div class="text-[11px] text-text-muted font-mono leading-none hidden sm:block">ACFE Forensic Investigation Lab & Study Cockpit</div>
+        </div>
+      </div>
+
+      <!-- Center Action Items, Font Scaler, Search & Theme -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+        
+        <!-- Quick Spotlight Search Button -->
+        <button onclick="app.toggleCommandPalette(true)" 
+                class="btn-tactile px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-surface-hover/80 hover:bg-surface-hover border border-line text-xs sm:text-sm text-text-muted hover:text-white flex items-center gap-1.5 sm:gap-2 transition shadow-sm"
+                title="Quick Search (Ctrl+K)">
+          <span class="flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <span class="hidden sm:inline">Search...</span>
+          </span>
+          <kbd class="px-1.5 py-0.5 rounded bg-surface border border-line text-[10px] font-mono text-text-subtle font-bold hidden md:inline-block">Ctrl K</kbd>
+        </button>
+
+        <!-- Dynamic Font Scale Zoom Controls (A- / A+) -->
+        <div class="flex items-center rounded-xl bg-surface border border-line p-0.5 sm:p-1 gap-0.5 sm:gap-1 text-xs" title="Adjust Interface Font Scale">
+          <button onclick="app.adjustFontScale(-0.1)" class="btn-tactile px-1.5 sm:px-2 py-1 rounded bg-surface-hover hover:bg-surface-active font-bold text-text-muted hover:text-white" title="Decrease font size">A−</button>
+          <span id="font-scale-indicator" class="font-mono px-1 font-bold text-primary text-xs">100%</span>
+          <button onclick="app.adjustFontScale(0.1)" class="btn-tactile px-1.5 sm:px-2 py-1 rounded bg-surface-hover hover:bg-surface-active font-bold text-text-muted hover:text-white" title="Increase font size">A+</button>
+        </div>
+
+        <!-- Studied Progress Indicator -->
+        <div id="header-progress-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-line">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Bookmarks Quick Button -->
+        <button onclick="app.switchView('bookmarks')" 
+                class="btn-tactile p-2 rounded-xl bg-surface hover:bg-surface-hover border border-line text-sm text-text-muted hover:text-amber-400 transition relative"
+                title="View Bookmarked Items">
+          <span>⭐</span>
+          <span id="bookmarks-count-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-black text-xs font-bold font-mono flex items-center justify-center hidden">0</span>
+        </button>
+
+        <!-- High-Yield CFE Cheatsheet Quick Action -->
+        <button onclick="app.openCheatsheet()" 
+                class="btn-tactile px-2.5 sm:px-3 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-line text-xs font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 transition"
+                title="Open CFE Quick Reference Cheatsheet & Print Guide">
+          <span>📋</span> <span class="hidden sm:inline">Cheatsheet</span>
+        </button>
+
+        <!-- Ambient Floating FX Toggle (Desktop only) -->
+        <button id="motion-toggle-btn" onclick="app.toggleMotion()" 
+                class="hidden md:inline-flex btn-tactile px-3 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-line text-xs font-semibold text-text-muted hover:text-white items-center gap-1.5 transition"
+                title="Toggle Ambient Floating Particles">
+          <span>✨ Orbit FX</span>
+        </button>
+
+        <!-- Tactile Audio FX Toggle (Desktop only) -->
+        <button id="sfx-toggle-btn" onclick="app.toggleSfx()" 
+                class="hidden md:inline-flex btn-tactile px-3 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-line text-xs font-semibold text-text-muted hover:text-white items-center gap-1.5 transition"
+                title="Toggle Tactile Haptic Audio Feedback">
+          <span id="sfx-icon">🔊</span> <span id="sfx-text">SFX: ON</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle-btn" onclick="app.toggleTheme()" 
+                class="btn-tactile p-2 sm:px-3 sm:py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-line text-sm font-semibold text-text-muted hover:text-white flex items-center gap-1.5 transition"
+                title="Toggle Dark/Light Theme">
+          <!-- Populated by JS -->
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <div class="max-w-[1680px] mx-auto px-2 sm:px-6 py-1.5 sm:py-2 flex items-center gap-1 sm:gap-1.5 overflow-x-auto border-t border-line/60 scrollbar-none">
+      <button data-view-btn="schemes" onclick="app.switchView('schemes')" class="nav-tab active">
+        <span>⚡</span> <span>Schemes & Fraud Tree</span>
+      </button>
+      <button data-view-btn="cases" onclick="app.switchView('cases')" class="nav-tab">
+        <span>💼</span> <span>Wall of Infamy</span>
+      </button>
+      <button data-view-btn="law" onclick="app.switchView('law')" class="nav-tab">
+        <span>⚖️</span> <span>Law & Ethics</span>
+      </button>
+      <button data-view-btn="eu" onclick="app.switchView('eu')" class="nav-tab">
+        <span>🇪🇺</span> <span>EU Compliance</span>
+      </button>
+      <button data-view-btn="prevention" onclick="app.switchView('prevention')" class="nav-tab">
+        <span>🛡️</span> <span>Prevention</span>
+      </button>
+      <button data-view-btn="tools" onclick="app.switchView('tools')" class="nav-tab">
+        <span>🧪</span> <span>Forensic Lab</span>
+      </button>
+
+      <button data-view-btn="quiz" onclick="app.switchView('quiz')" class="nav-tab">
+        <span>🎯</span> <span>Exam & Flashcards</span>
+      </button>
+      <button data-view-btn="glossary" onclick="app.switchView('glossary')" class="nav-tab">
+        <span>📖</span> <span>Glossary</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── MAIN APPLICATION CONTAINER ── -->
+  <main class="max-w-[1680px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-4 sm:space-y-6 min-w-0">
+
+    <!-- ── FORENSIC INTELLIGENCE COCKPIT HERO BANNER ── -->
+    <section id="hero-cockpit" class="card-surface p-4 sm:p-8 rounded-2xl border border-line relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-6">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ACFE CFE KNOWLEDGE BASE ACTIVE
+            </span>
+            <span class="text-xs font-mono text-text-subtle">100% Offline • Zero Latency</span>
+          </div>
+          <h1 class="text-xl sm:text-3xl font-serif font-bold text-white tracking-tight leading-snug">
+            Forensic Examination Study Platform & Intelligence Lab
+          </h1>
+          <p class="text-xs sm:text-base text-text-muted leading-relaxed">
+            Comprehensive interactive suite for certified fraud examination &amp; EU/NL financial-crime compliance: master all 30 fraud schemes, MLRO governance, Dutch Wwft/Wft, EU AI Act, DORA &amp; Crypto MiCA/TFR.
+          </p>
+        </div>
+
+        <!-- Floating Holographic Radar Orb -->
+        <div class="hidden xl:flex items-center justify-center relative w-24 h-24 flex-shrink-0 animate-float select-none pointer-events-none">
+          <div class="absolute inset-0 rounded-full border border-primary/30 animate-radar-ping"></div>
+          <div class="w-20 h-20 rounded-full border border-primary/50 bg-surface/80 backdrop-blur-md flex items-center justify-center relative shadow-lg shadow-primary/20">
+            <div class="absolute inset-1.5 rounded-full border border-dashed border-primary/40 animate-radar"></div>
+            <div class="w-4 h-4 rounded-full bg-emerald-400 shadow-md shadow-emerald-400 flex items-center justify-center text-[8px] font-bold text-black animate-pulse"></div>
+            <div class="absolute top-1 right-2 text-[9px] font-mono text-primary font-bold">CFE</div>
+          </div>
+        </div>
+
+        <!-- Quick Launch Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full lg:w-auto flex-shrink-0">
+          <div onclick="app.switchView('schemes')" class="card-surface card-interactive p-3 sm:p-4 rounded-xl text-center space-y-1">
+            <div class="text-xl sm:text-2xl">⚡</div>
+            <div class="font-bold text-xs sm:text-sm text-white">30 Schemes</div>
+            <div class="text-[11px] text-text-muted font-mono">AM • FR • IAC</div>
+          </div>
+          <div onclick="app.switchView('tools')" class="card-surface card-interactive p-3 sm:p-4 rounded-xl text-center space-y-1">
+            <div class="text-xl sm:text-2xl">📊</div>
+            <div class="font-bold text-xs sm:text-sm text-emerald-400">Benford Lab</div>
+            <div class="text-[11px] text-text-muted font-mono">Digit Analytics</div>
+          </div>
+          <div onclick="app.switchView('cases')" class="card-surface card-interactive p-3 sm:p-4 rounded-xl text-center space-y-1">
+            <div class="text-xl sm:text-2xl">💼</div>
+            <div class="font-bold text-xs sm:text-sm text-rose-400">9 Real Cases</div>
+            <div class="text-[11px] text-text-muted font-mono">Enron • FTX • NL</div>
+          </div>
+          <div onclick="app.switchView('eu')" class="card-surface card-interactive p-3 sm:p-4 rounded-xl text-center space-y-1">
+            <div class="text-xl sm:text-2xl">🇪🇺</div>
+            <div class="font-bold text-xs sm:text-sm text-primary">MLRO &amp; EU/NL</div>
+            <div class="text-[11px] text-text-muted font-mono">Wwft • AI • MiCA</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 1: SCHEMES (Master-Detail 27 ACFE Schemes) -->
+    <!-- ================================================================= -->
+    <!-- VIEW 1: SCHEMES & FRAUD TREE (CFE PILLAR 1) -->
+    <!-- ================================================================= -->
+    <section id="view-schemes" class="space-y-4">
+      <!-- Sub-view Mode Switcher: Cards Catalog vs ACFE Tree -->
+      <div class="flex items-center justify-between border-b border-line pb-3">
+        <div class="flex items-center gap-2">
+          <button id="schemes-mode-grid-btn" onclick="app.setSchemesMode('grid')" class="nav-tab active">
+            <span>🎴</span> <span>Detailed Scheme Catalog (30)</span>
+          </button>
+          <button id="schemes-mode-tree-btn" onclick="app.setSchemesMode('tree')" class="nav-tab">
+            <span>🌳</span> <span>Hierarchical ACFE Tree</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode 1: Master-Detail Grid -->
+      <div id="schemes-grid-view" class="schemes-layout">
+        <!-- Left Sidebar: Filters & Scheme List -->
+        <aside class="schemes-sidebar flex flex-col gap-3">
+          <!-- Search & Filter Controls -->
+          <div class="card-surface p-4 rounded-xl space-y-3">
+            <div class="relative">
+              <input type="text" id="scheme-search-input" 
+                     placeholder="Filter schemes by title, code or keyword..."
+                     oninput="app.schemeSearch = this.value; app.renderSchemesSidebar();"
+                     class="w-full bg-surface-hover/80 border border-line rounded-lg px-3.5 py-2.5 text-sm text-text placeholder-text-subtle focus:outline-none focus:border-primary transition font-sans">
+            </div>
+
+            <!-- Group Filter Pills (AM, FR, IAC, NF) -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="app.schemeGroupFilter = 'ALL'; app.renderSchemesSidebar();" 
+                      class="btn-tactile px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-surface-hover text-text hover:text-white">
+                All (30)
+              </button>
+              <button onclick="app.schemeGroupFilter = 'AM'; app.renderSchemesSidebar();" 
+                      class="btn-tactile px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold badge-am hover:opacity-90">
+                AM (Assets)
+              </button>
+              <button onclick="app.schemeGroupFilter = 'FR'; app.renderSchemesSidebar();" 
+                      class="btn-tactile px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold badge-fr hover:opacity-90">
+                FR (Financial)
+              </button>
+              <button onclick="app.schemeGroupFilter = 'IAC'; app.renderSchemesSidebar();" 
+                      class="btn-tactile px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold badge-iac hover:opacity-90">
+                IAC (Corruption)
+              </button>
+              <button onclick="app.schemeGroupFilter = 'NF'; app.renderSchemesSidebar();" 
+                      class="btn-tactile px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold badge-nf hover:opacity-90">
+                NF (Non-Fin)
+              </button>
+            </div>
+          </div>
+
+          <!-- Scrollable Schemes List -->
+          <div id="schemes-sidebar-list" class="flex-1 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </aside>
+
+        <!-- Right Detail Panel -->
+        <article class="schemes-detail" id="schemes-detail-panel">
+          <!-- Populated by JS -->
+        </article>
+      </div>
+
+      <!-- Mode 2: Interactive Fraud Tree -->
+      <div id="schemes-tree-view" class="hidden max-w-7xl mx-auto">
+        <div id="fraudtree-container">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 3: REAL CASES (Wall of Infamy) -->
+    <!-- ================================================================= -->
+    <section id="view-cases" class="hidden schemes-layout">
+      <!-- Left Sidebar: Search & Case List -->
+      <aside class="schemes-sidebar flex flex-col gap-3">
+        <div class="card-surface p-4 rounded-xl space-y-3">
+          <input type="text" 
+                 placeholder="Search company, culprit, year, loss..."
+                 oninput="app.caseSearch = this.value; app.renderCasesSidebar();"
+                 class="w-full bg-surface-hover/80 border border-line rounded-lg px-3.5 py-2.5 text-sm text-text placeholder-text-subtle focus:outline-none focus:border-primary transition font-sans">
+        </div>
+        <div id="cases-sidebar-list" class="flex-1 overflow-y-auto pr-1 space-y-1">
+          <!-- Populated by JS -->
+        </div>
+      </aside>
+
+      <!-- Right Detail Panel -->
+      <article class="schemes-detail" id="cases-detail-panel">
+        <!-- Populated by JS -->
+      </article>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 4: LAW, STATUTES & ETHICS (CFE PILLAR 2) -->
+    <!-- ================================================================= -->
+    <section id="view-law" class="hidden schemes-layout">
+      <aside class="schemes-sidebar flex flex-col gap-3">
+        <div class="card-surface p-4 rounded-xl space-y-3">
+          <input type="text" id="law-search-input" 
+                 placeholder="Search SOX, FCPA, FRE 803, Miranda, Ethics..."
+                 oninput="app.lawSearch = this.value; app.renderLawSidebar();"
+                 class="w-full bg-surface-hover/80 border border-line rounded-lg px-3.5 py-2 text-sm text-text placeholder-text-subtle focus:outline-none focus:border-primary transition font-sans">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="app.lawCategory = 'ALL'; app.renderLawSidebar();" class="btn-tactile px-2.5 py-1 rounded text-xs font-mono font-semibold bg-surface-hover text-text hover:text-white">All (12)</button>
+            <button onclick="app.lawCategory = 'STATUTES'; app.renderLawSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-primary/10 text-primary border border-primary/20">Statutes</button>
+            <button onclick="app.lawCategory = 'EVIDENCE'; app.renderLawSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Evidence & FRE</button>
+            <button onclick="app.lawCategory = 'RIGHTS'; app.renderLawSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Constitutional</button>
+            <button onclick="app.lawCategory = 'ETHICS'; app.renderLawSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">Ethics</button>
+          </div>
+        </div>
+        <div id="law-sidebar-list" class="flex-1 overflow-y-auto pr-1 space-y-1">
+          <!-- Populated by JS -->
+        </div>
+      </aside>
+      <article class="schemes-detail" id="law-detail-panel">
+        <!-- Populated by JS -->
+      </article>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 4.5: EU & NATIONAL COMPLIANCE (AMLD/AMLR, MAR, Wwft, DORA, GDPR, Luxembourg) -->
+    <!-- ================================================================= -->
+    <section id="view-eu" class="hidden schemes-layout">
+      <aside class="schemes-sidebar flex flex-col gap-3">
+        <div class="card-surface p-4 rounded-xl space-y-3">
+          <input type="text" id="eu-search-input"
+                 placeholder="Search MLRO, Wwft, Wft, AI Act, DORA, MiCA, Sanctions..."
+                 oninput="app.euSearch = this.value; app.renderEuSidebar();"
+                 class="w-full bg-surface-hover/80 border border-line rounded-lg px-3.5 py-2 text-sm text-text placeholder-text-subtle focus:outline-none focus:border-primary transition font-sans">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="app.euCategory = 'ALL'; app.renderEuSidebar();" class="btn-tactile px-2.5 py-1 rounded text-xs font-mono font-semibold bg-surface-hover text-text hover:text-white">All (28)</button>
+            <button onclick="app.euCategory = 'MLRO'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">MLRO &amp; Gov</button>
+            <button onclick="app.euCategory = 'NL'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Netherlands</button>
+            <button onclick="app.euCategory = 'DIGITAL'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">AI Act &amp; DORA</button>
+            <button onclick="app.euCategory = 'CRYPTO'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">Crypto &amp; Sanctions</button>
+            <button onclick="app.euCategory = 'EUWIDE'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-primary/10 text-primary border border-primary/20">EU-Wide</button>
+            <button onclick="app.euCategory = 'LU'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Luxembourg</button>
+            <button onclick="app.euCategory = 'RESOURCES'; app.renderEuSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-teal-500/10 text-teal-400 border border-teal-500/20">Resources &amp; Plan</button>
+          </div>
+        </div>
+        <div id="eu-sidebar-list" class="flex-1 overflow-y-auto pr-1 space-y-1">
+          <!-- Populated by JS -->
+        </div>
+      </aside>
+      <article class="schemes-detail" id="eu-detail-panel">
+        <!-- Populated by JS -->
+      </article>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 5: PREVENTION & CONTROLS -->
+    <!-- ================================================================= -->
+    <section id="view-prevention" class="hidden schemes-layout">
+      <aside class="schemes-sidebar flex flex-col gap-3">
+        <div class="card-surface p-4 rounded-xl space-y-3">
+          <input type="text" id="prev-search-input" 
+                 placeholder="Search COSO, controls, whistleblowing..."
+                 oninput="app.prevSearch = this.value; app.renderPreventionSidebar();"
+                 class="w-full bg-surface-hover/80 border border-line rounded-lg px-3.5 py-2 text-sm text-text placeholder-text-subtle focus:outline-none focus:border-primary transition font-sans">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="app.prevCategory = 'ALL'; app.renderPreventionSidebar();" class="btn-tactile px-2.5 py-1 rounded text-xs font-mono font-semibold bg-surface-hover text-text hover:text-white">All (10)</button>
+            <button onclick="app.prevCategory = 'CONTROLS'; app.renderPreventionSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Controls</button>
+            <button onclick="app.prevCategory = 'CULTURE'; app.renderPreventionSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Culture</button>
+            <button onclick="app.prevCategory = 'PROGRAMS'; app.renderPreventionSidebar();" class="btn-tactile px-2 py-1 rounded text-xs font-mono font-semibold bg-primary/10 text-primary border border-primary/20">Programs</button>
+          </div>
+        </div>
+        <div id="prev-sidebar-list" class="flex-1 overflow-y-auto pr-1 space-y-1">
+          <!-- Populated by JS -->
+        </div>
+      </aside>
+      <article class="schemes-detail" id="prev-detail-panel">
+        <!-- Populated by JS -->
+      </article>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 6: FORENSIC TOOLS (Benford, Risk Calculator, Chain of Custody) -->
+    <!-- ================================================================= -->
+    <section id="view-tools" class="hidden max-w-6xl mx-auto space-y-10">
+      
+      <!-- TOOL 1: Benford's Law Diagnostic -->
+      <div class="card-surface p-6 sm:p-8 rounded-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-line">
+          <div>
+            <div class="text-xs font-mono font-bold text-primary uppercase">Forensic Data Analytics & Anomaly Detection</div>
+            <h3 class="text-2xl font-serif font-bold text-white mt-0.5">Benford's Law First-Digit Distribution Analyzer</h3>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="app.setupBenford('natural')" class="btn-tactile px-3 py-1.5 rounded-lg bg-surface border border-line hover:border-emerald-500/50 text-xs font-semibold text-emerald-400 transition">
+              Natural Invoices
+            </button>
+            <button onclick="app.setupBenford('fraudulent')" class="btn-tactile px-3 py-1.5 rounded-lg bg-surface border border-line hover:border-rose-500/50 text-xs font-semibold text-rose-400 transition">
+              Fraudulent ($7.5k-$9.9k)
+            </button>
+            <button onclick="app.setupBenford('round_numbers')" class="btn-tactile px-3 py-1.5 rounded-lg bg-surface border border-line hover:border-amber-500/50 text-xs font-semibold text-amber-400 transition">
+              Uniform Noise
+            </button>
+          </div>
+        </div>
+        <div class="text-xs sm:text-sm text-text-muted leading-relaxed mb-6 space-y-2">
+          <p><strong class="text-white">What it is.</strong> In many natural sets of financial amounts the first digit is not evenly spread: <strong>1</strong> leads ~<strong>30.1%</strong> of the time and <strong>9</strong> only ~<strong>4.6%</strong>. Fabricated numbers, or amounts kept just under an approval limit, often break this pattern.</p>
+          <p><strong class="text-white">How to read the chart.</strong> Bars are your data, the dashed lines are what Benford predicts. Red bars are digits that differ more than chance would explain (z-test, 5% level). <em>Chi-square</em> measures the overall gap (above 15.5 is notable, above 20.1 is strong); <em>MAD</em> is the average gap per digit and is more reliable on large datasets.</p>
+          <p><strong class="text-white">Limits.</strong> It is a screening tool: a deviation tells you where to look, it is not proof of fraud. It does not work on assigned numbers (invoice or phone numbers), amounts with fixed minimum or maximum limits, or fewer than a few hundred values. The three buttons use simulated data (n = 1000).</p>
+        </div>
+
+        <!-- Interactive SVG Chart -->
+        <div id="benford-chart-container" class="card-surface p-3 sm:p-5 rounded-xl bg-surface-hover/20 overflow-x-auto">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Custom Number Input Sandbox -->
+        <div class="mt-6 pt-5 border-t border-line">
+          <label class="block font-mono text-xs font-bold text-text-muted mb-2 uppercase">Custom Data Sandbox: Test Your Own Transaction Amounts</label>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="benford-custom-input" 
+                   placeholder="Paste at least 30 amounts, separated by spaces, new lines or semicolons (e.g. 1420 1,850.50 7920 0.45 ...)"
+                   class="flex-1 bg-surface-hover/60 border border-line rounded-xl px-4 py-2.5 text-sm text-text font-mono focus:outline-none focus:border-primary">
+            <button onclick="app.analyzeCustomBenford()" class="btn-tactile btn-primary px-5 py-2.5 rounded-xl text-sm font-bold flex-shrink-0">
+              Analyze Custom Data
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOL 2: Fraud Risk Score & Red Flag Calculator -->
+      <div class="card-surface p-6 sm:p-8 rounded-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-line">
+          <div>
+            <div class="text-xs font-mono font-bold text-amber-400 uppercase">Diagnostic Risk Scoring Engine</div>
+            <h3 class="text-2xl font-serif font-bold text-white mt-0.5">Fraud Triangle & Red Flag Risk Calculator</h3>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="risk-score-value" class="text-3xl font-mono font-bold text-white">0%</span>
+            <span id="risk-score-badge" class="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold border border-emerald-500/30 text-emerald-400 bg-emerald-500/10">
+              LOW FRAUD RISK
+            </span>
+          </div>
+        </div>
+
+        <!-- Dimension Sliders (Pressure, Opportunity, Rationalization) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8 p-5 rounded-xl bg-surface-hover/30 border border-line">
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono font-bold text-rose-400 mb-1">
+              <span>🔥 1. INCENTIVE / PRESSURE</span>
+              <span id="slider-val-pressure">30%</span>
+            </div>
+            <input type="range" id="slider-pressure" min="0" max="100" value="30" oninput="app.calcFraudRisk()" class="w-full cursor-pointer accent-rose-500">
+            <div class="text-xs text-text-muted mt-1">Earnings targets, debt covenants, personal financial distress.</div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono font-bold text-primary mb-1">
+              <span>🚪 2. OPPORTUNITY</span>
+              <span id="slider-val-opportunity">20%</span>
+            </div>
+            <input type="range" id="slider-opportunity" min="0" max="100" value="20" oninput="app.calcFraudRisk()" class="w-full cursor-pointer accent-blue-500">
+            <div class="text-xs text-text-muted mt-1">Override powers, weak segregation of duties, poor oversight.</div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono font-bold text-amber-400 mb-1">
+              <span>🧠 3. RATIONALIZATION</span>
+              <span id="slider-val-rationalization">15%</span>
+            </div>
+            <input type="range" id="slider-rationalization" min="0" max="100" value="15" oninput="app.calcFraudRisk()" class="w-full cursor-pointer accent-amber-500">
+            <div class="text-xs text-text-muted mt-1">"Temporary loan", entitlement, perceived corporate injustice.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Checkbox Red Flag Indicators -->
+          <div class="space-y-3">
+            <div class="text-xs font-mono font-bold uppercase text-text-muted mb-2">Observed Environmental & Behavioral Indicators</div>
+            
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-line hover:border-primary/40 bg-surface-hover/30 cursor-pointer text-sm select-none">
+              <input type="checkbox" data-weight="25" onchange="app.calcFraudRisk()" class="risk-calc-checkbox rounded bg-surface border-line text-primary focus:ring-0 mt-1">
+              <span>Management override of internal controls or standard approval workflows</span>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-line hover:border-primary/40 bg-surface-hover/30 cursor-pointer text-sm select-none">
+              <input type="checkbox" data-weight="20" onchange="app.calcFraudRisk()" class="risk-calc-checkbox rounded bg-surface border-line text-primary focus:ring-0 mt-1">
+              <span>Key executive or CFO living conspicuously beyond known financial means</span>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-line hover:border-primary/40 bg-surface-hover/30 cursor-pointer text-sm select-none">
+              <input type="checkbox" data-weight="15" onchange="app.calcFraudRisk()" class="risk-calc-checkbox rounded bg-surface border-line text-primary focus:ring-0 mt-1">
+              <span>Unusual clustering of transactions just below supervisory authorization thresholds (e.g. $9,950)</span>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-line hover:border-primary/40 bg-surface-hover/30 cursor-pointer text-sm select-none">
+              <input type="checkbox" data-weight="15" onchange="app.calcFraudRisk()" class="risk-calc-checkbox rounded bg-surface border-line text-primary focus:ring-0 mt-1">
+              <span>Vendor addresses matching employee home records, PO Boxes, or lack of physical presence</span>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-line hover:border-primary/40 bg-surface-hover/30 cursor-pointer text-sm select-none">
+              <input type="checkbox" data-weight="15" onchange="app.calcFraudRisk()" class="risk-calc-checkbox rounded bg-surface border-line text-primary focus:ring-0 mt-1">
+              <span>High turnover in accounting, internal audit, or compliance leadership</span>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-line hover:border-primary/40 bg-surface-hover/30 cursor-pointer text-sm select-none">
+              <input type="checkbox" data-weight="10" onchange="app.calcFraudRisk()" class="risk-calc-checkbox rounded bg-surface border-line text-primary focus:ring-0 mt-1">
+              <span>Significant year-end journal entries posted without explanatory documentation</span>
+            </label>
+          </div>
+
+          <!-- Actionable Output -->
+          <div class="card-surface p-6 rounded-2xl bg-surface-hover/20 flex flex-col justify-between">
+            <div>
+              <h4 class="text-xs font-mono font-bold uppercase text-primary mb-3">Recommended Audit & Investigative Actions</h4>
+              <ul id="risk-procedures-list" class="space-y-3 mb-6">
+                <!-- Populated by JS -->
+              </ul>
+            </div>
+            <div class="text-xs text-text-muted italic border-t border-line pt-3">
+              Score derived from ACFE Fraud Risk Assessment Standards and empirical RTTN survey heuristics.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOL 3: Evidence Chain of Custody Generator -->
+      <div class="card-surface p-6 sm:p-8 rounded-2xl">
+        <div class="mb-4 pb-4 border-b border-line">
+          <div class="text-xs font-mono font-bold text-emerald-400 uppercase">Legal Admissibility Protocol</div>
+          <h3 class="text-2xl font-serif font-bold text-white mt-0.5">Evidence Chain of Custody Generator</h3>
+          <p class="text-sm text-text-muted mt-1">Generates an admissible chain of custody receipt for digital forensic images, storage media, or corporate hardware.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 text-sm">
+          <div>
+            <label class="block font-mono text-xs text-text-muted mb-1">Item Description</label>
+            <input type="text" id="custody-desc" value="Corporate laptop (CFO Workstation)" class="w-full bg-surface-hover/60 border border-line rounded-lg p-2.5 text-text">
+          </div>
+          <div>
+            <label class="block font-mono text-xs text-text-muted mb-1">Serial / Asset Tag</label>
+            <input type="text" id="custody-serial" value="SN-PF-89240192-EU" class="w-full bg-surface-hover/60 border border-line rounded-lg p-2.5 text-text font-mono">
+          </div>
+          <div>
+            <label class="block font-mono text-xs text-text-muted mb-1">Seized From (Custodian)</label>
+            <input type="text" id="custody-from" value="Markus Richter, Group Treasurer" class="w-full bg-surface-hover/60 border border-line rounded-lg p-2.5 text-text">
+          </div>
+          <div>
+            <label class="block font-mono text-xs text-text-muted mb-1">Lead Investigator (CFE)</label>
+            <input type="text" id="custody-investigator" value="Investigator Name" class="w-full bg-surface-hover/60 border border-line rounded-lg p-2.5 text-text">
+          </div>
+        </div>
+
+        <button onclick="app.generateCustodyForm()" class="btn-tactile px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition shadow-md shadow-emerald-600/20 mb-4">
+          Generate Tamper-Proof Evidence Receipt
+        </button>
+
+        <div id="custody-receipt-output" class="hidden">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- TOOL 4: Interactive Case Investigation Simulator: "The Ghost Vendor Incident" -->
+      <div class="card-surface p-6 sm:p-8 rounded-2xl border border-line" id="case-simulator-section">
+        <!-- Dynamically rendered and managed by app.renderCaseSimulator() -->
+      </div>
+
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 7: EXAM & FLASHCARDS -->
+    <!-- ================================================================= -->
+    <section id="view-quiz" class="hidden max-w-5xl mx-auto space-y-8">
+      
+      <!-- Sub-view Navigation -->
+      <div class="flex items-center justify-between border-b border-line pb-3">
+        <div class="flex items-center gap-2">
+          <button id="quiz-tab-exam" onclick="document.getElementById('exam-wrapper').classList.remove('hidden'); document.getElementById('flashcards-wrapper').classList.add('hidden'); this.classList.add('active'); document.getElementById('quiz-tab-flashcards').classList.remove('active');" 
+                  class="nav-tab active">
+            <span>📝</span> <span>CFE Practice Exam</span>
+          </button>
+          <button id="quiz-tab-flashcards" onclick="document.getElementById('flashcards-wrapper').classList.remove('hidden'); document.getElementById('exam-wrapper').classList.add('hidden'); this.classList.add('active'); document.getElementById('quiz-tab-exam').classList.remove('active');" 
+                  class="nav-tab">
+            <span>🎴</span> <span>3D Flashcards Trainer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Practice Exam Container -->
+      <div id="exam-wrapper" class="space-y-6">
+        <!-- Section Picker Menu -->
+        <div id="exam-menu-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Active Question Panel -->
+        <div id="exam-active-panel" class="hidden card-surface p-6 sm:p-8 rounded-2xl">
+          <div id="exam-question-body">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Flashcard Trainer -->
+      <div id="flashcards-wrapper" class="hidden space-y-6">
+        <div class="flex items-center justify-between text-xs font-mono text-text-muted">
+          <span id="flashcard-cat-badge" class="px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold">Glossary Term</span>
+          <span id="flashcard-counter" class="font-bold text-sm">1 / 150</span>
+        </div>
+
+        <div class="flashcard-scene max-w-2xl mx-auto">
+          <div id="flashcard-card-inner" class="flashcard-card" onclick="app.flipFlashcard()">
+            <!-- Front Face -->
+            <div class="flashcard-face flashcard-front">
+              <div class="text-xs font-mono text-text-muted uppercase tracking-widest">Question / Concept</div>
+              <div class="my-auto text-center px-4">
+                <h3 id="flashcard-front-term" class="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight leading-snug">Term Name</h3>
+                <div class="text-xs font-mono text-text-muted mt-4">Click or press <kbd class="px-2 py-0.5 bg-surface-hover border border-line rounded font-bold">Space</kbd> to reveal answer</div>
+              </div>
+              <div class="text-xs font-mono text-text-subtle text-center">ACFE Study Deck • Click or Space to Flip</div>
+            </div>
+
+            <!-- Back Face -->
+            <div class="flashcard-face flashcard-back">
+              <div class="text-xs font-mono text-primary uppercase tracking-widest">Answer & CFE Rule</div>
+              <div class="my-auto px-2">
+                <h4 id="flashcard-back-title" class="text-xl font-bold text-white mb-2 font-serif">Full Title</h4>
+                <p id="flashcard-back-body" class="text-base text-text-muted leading-relaxed">Detailed definition and exam explanation...</p>
+              </div>
+              <div id="flashcard-back-cat" class="text-xs font-mono text-text-subtle text-right">Domain Reference</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-center sm:gap-3 pt-4 max-w-md sm:max-w-none mx-auto">
+          <button onclick="app.prevFlashcard()" class="btn-tactile px-4 py-2.5 bg-surface hover:bg-surface-hover border border-line text-xs sm:text-sm font-bold rounded-xl text-text transition">
+            ← Prev
+          </button>
+          <button onclick="app.flipFlashcard()" class="btn-tactile px-4 py-2.5 bg-surface-hover hover:bg-surface border border-line text-xs sm:text-sm font-bold rounded-xl text-white transition">
+            Flip Card ↻
+          </button>
+          <button onclick="app.nextFlashcard('good')" class="btn-tactile px-4 py-2.5 bg-primary hover:bg-blue-600 text-xs sm:text-sm font-bold rounded-xl text-white transition">
+            Next →
+          </button>
+          <button onclick="app.nextFlashcard('mastered')" class="btn-tactile px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold rounded-xl text-white transition">
+            ✓ Mastered
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 8: GLOSSARY (Searchable Encyclopedia) -->
+    <!-- ================================================================= -->
+    <section id="view-glossary" class="hidden max-w-5xl mx-auto space-y-6">
+      <div class="card-surface p-4 rounded-xl">
+        <input type="text" id="glossary-search-input" 
+               placeholder="Search terms, definitions, legal standards (e.g. scienter, skimming, FCPA)..."
+               oninput="app.renderGlossary()"
+               class="w-full bg-surface-hover/70 border border-line rounded-lg px-4 py-3 text-base text-text placeholder-text-subtle focus:outline-none focus:border-primary transition font-sans">
+      </div>
+
+      <div id="glossary-list-container" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 9: BOOKMARKS -->
+    <!-- ================================================================= -->
+    <section id="view-bookmarks" class="hidden max-w-5xl mx-auto space-y-6">
+      <div class="flex items-center justify-between border-b border-line pb-4">
+        <div>
+          <h2 class="text-2xl font-serif font-bold text-white">Your Pinned Study Bookmarks</h2>
+          <p class="text-sm text-text-muted mt-1">Quick revision list of schemes and cases you've starred for the CFE examination.</p>
+        </div>
+      </div>
+      <div id="bookmarks-list-container">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── FOOTER ── -->
+  <footer class="glass-panel border-t border-line py-6 text-center text-xs text-text-muted font-mono mt-12">
+    <div class="max-w-[1680px] mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
+      <div>© 2026 CFE &amp; Financial Crime Study Suite, inspired by ACFE • Self-study portfolio · Public regulatory sources only · Zero PII</div>
+      <div class="flex items-center gap-4">
+        <span>Press <kbd class="px-1.5 py-0.5 rounded bg-surface border border-line text-xs font-bold">Ctrl K</kbd> to search</span>
+        <span>•</span>
+        <span>Press <kbd class="px-1.5 py-0.5 rounded bg-surface border border-line text-xs font-bold">T</kbd> for theme</span>
+        <span>•</span>
+        <span>Press <kbd class="px-1.5 py-0.5 rounded bg-surface border border-line text-xs font-bold">1-9</kbd> for views</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── COMMAND PALETTE MODAL (Ctrl+K) ── -->
+  <div id="command-palette-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-start justify-center pt-4 sm:pt-20 px-2 sm:px-4">
+    <div class="card-surface w-full max-w-xl rounded-2xl shadow-2xl border border-line overflow-hidden animate-slide-down">
+      <div class="p-4 border-b border-line flex items-center gap-3">
+        <svg class="w-5 h-5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" id="command-palette-input" 
+               placeholder="Search schemes, cases, glossary (e.g. Enron, skimming, Wwft)..."
+               oninput="app.renderCommandResults(this.value)"
+               class="w-full bg-transparent border-none text-base text-white placeholder-text-subtle focus:outline-none font-sans">
+        <kbd onclick="app.toggleCommandPalette(false)" class="cursor-pointer px-2 py-1 rounded bg-surface-hover border border-line text-xs font-mono text-text-muted font-bold">ESC</kbd>
+      </div>
+      <div id="command-palette-results" class="max-h-80 overflow-y-auto p-2">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EVIDENCE INSPECTOR MODAL ── -->
+  <div id="evidence-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-surface w-full max-w-2xl rounded-2xl shadow-2xl border border-line overflow-hidden animate-slide-down flex flex-col max-h-[90vh]">
+      <div class="p-4 border-b border-line flex items-center justify-between bg-surface-hover/30">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📁</span>
+          <h3 id="evidence-modal-title" class="font-bold text-white font-mono text-sm tracking-wide">EXHIBIT VIEW</h3>
+        </div>
+        <button onclick="app.closeEvidenceModal()" class="px-2 py-1 rounded bg-surface hover:bg-surface-active border border-line text-xs font-mono text-text-muted hover:text-white font-bold">ESC / CLOSE</button>
+      </div>
+      <div id="evidence-modal-body" class="p-6 overflow-y-auto space-y-4">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CFE HIGH-YIELD CHEATSHEET & PRINT GUIDE MODAL ── -->
+  <div id="cheatsheet-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-surface w-full max-w-5xl rounded-2xl shadow-2xl border border-line overflow-hidden animate-slide-down flex flex-col max-h-[92vh]">
+      <!-- Header -->
+      <div class="p-5 border-b border-line flex flex-wrap items-center justify-between gap-4 bg-surface-hover/20">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-primary/20 text-primary border border-primary/30">CFE EXAM CRAM SHEET</span>
+            <span class="text-xs font-mono text-text-muted">ACFE 2026 Standards</span>
+          </div>
+          <h2 class="text-xl font-serif font-bold text-white mt-1">High-Yield Certified Fraud Examiner Reference Manual</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="btn-tactile px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
+            <span>🖨️ Print / Save as PDF</span>
+          </button>
+          <button onclick="app.closeCheatsheet()" class="btn-tactile px-3 py-2 rounded-xl bg-surface hover:bg-surface-active border border-line text-xs font-mono text-text-muted hover:text-white font-bold">
+            ✕ CLOSE
+          </button>
+        </div>
+      </div>
+
+      <!-- Domain Navigation Tabs (Official ACFE 3-Section Restructure) -->
+      <div class="flex items-center gap-1.5 px-5 py-2.5 border-b border-line bg-surface/50 overflow-x-auto text-xs font-semibold no-print">
+        <button id="cs-tab-btn-schemes" onclick="app.switchCheatsheetTab('schemes')" class="nav-tab active">
+          <span>💰</span> <span>1. Fraud Schemes & Financial Crimes (120 Qs)</span>
+        </button>
+        <button id="cs-tab-btn-investigations" onclick="app.switchCheatsheetTab('investigations')" class="nav-tab">
+          <span>⚖️</span> <span>2. Fraud Investigations & Legal Issues (120 Qs)</span>
+        </button>
+        <button id="cs-tab-btn-prevention" onclick="app.switchCheatsheetTab('prevention')" class="nav-tab">
+          <span>🛡️</span> <span>3. Fraud Prevention & Deterrence (70 Qs)</span>
+        </button>
+      </div>
+
+      <!-- Content Container -->
+      <div id="cheatsheet-content-container" class="p-6 sm:p-8 overflow-y-auto space-y-8 flex-1">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
